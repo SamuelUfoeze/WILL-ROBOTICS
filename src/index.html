@@ -20,26 +20,23 @@
           <span class="mode-badge safety" id="mode-badge">Safety</span>
         </span>
         <span class="status-indicator">
-          <span class="status-dot" id="online-dot"></span>
-          <span id="online-label">Offline</span>
+          <span class="status-dot" id="ble-dot"></span>
+          <span id="ble-label">No Robot</span>
         </span>
       </div>
 
       <div class="eye-container">
-        <svg id="eye-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <svg id="eye-svg" viewBox="0 0 440 200" xmlns="http://www.w3.org/2000/svg">
           <defs>
+            <radialGradient id="left-iris-grad" cx="40%" cy="35%" r="50%"/>
+            <radialGradient id="right-iris-grad" cx="40%" cy="35%" r="50%"/>
+            <radialGradient id="pupil-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2a1a0a"/>
+              <stop offset="100%" stop-color="#0a0500"/>
+            </radialGradient>
             <radialGradient id="bg-grad" cx="50%" cy="40%" r="50%">
               <stop offset="0%" stop-color="#2a2a4a"/>
               <stop offset="100%" stop-color="#1a1a2e"/>
-            </radialGradient>
-            <radialGradient id="iris-grad" cx="40%" cy="35%" r="50%">
-              <stop offset="0%" stop-color="#64c8ff"/>
-              <stop offset="60%" stop-color="#3a8fd4"/>
-              <stop offset="100%" stop-color="#1a5276"/>
-            </radialGradient>
-            <radialGradient id="pupil-grad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#1a1a2e"/>
-              <stop offset="100%" stop-color="#000000"/>
             </radialGradient>
             <filter id="glow">
               <feGaussianBlur stdDeviation="3" result="blur"/>
@@ -50,24 +47,36 @@
             </filter>
           </defs>
 
-          <ellipse id="eye-bg" cx="100" cy="100" rx="85" ry="80" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
+          <g id="left-eye-group" transform="translate(0,0)">
+            <ellipse id="left-eye-panel" cx="100" cy="100" rx="88" ry="82" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
+            <ellipse id="left-sclera" cx="100" cy="100" rx="74" ry="70" fill="#f5f0ed"/>
+            <ellipse id="left-iris" cx="100" cy="100" rx="40" ry="40" fill="url(#left-iris-grad)"/>
+            <ellipse id="left-pupil" cx="100" cy="100" rx="22" ry="22" fill="url(#pupil-grad)"/>
+            <circle id="left-highlight-1" cx="84" cy="84" r="9" fill="rgba(255,255,255,0.7)" filter="url(#glow)"/>
+            <circle id="left-highlight-2" cx="88" cy="88" r="4" fill="rgba(255,255,255,0.5)"/>
+            <circle id="left-highlight-3" cx="114" cy="78" r="3" fill="rgba(255,255,255,0.3)"/>
+            <ellipse id="left-blush" cx="110" cy="132" rx="18" ry="8" fill="rgba(255,160,140,0.25)"/>
+            <ellipse id="left-upper-lid" cx="100" cy="30" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+            <ellipse id="left-lower-lid" cx="100" cy="170" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          </g>
 
-          <ellipse id="sclera" cx="100" cy="100" rx="72" ry="68" fill="#f0f0f5"/>
-
-          <ellipse id="iris" cx="100" cy="100" rx="36" ry="36" fill="url(#iris-grad)"/>
-
-          <ellipse id="pupil" cx="100" cy="100" rx="16" ry="16" fill="url(#pupil-grad)"/>
-
-          <circle id="highlight-1" cx="86" cy="86" r="10" fill="rgba(255,255,255,0.6)" filter="url(#glow)"/>
-          <circle id="highlight-2" cx="90" cy="90" r="4" fill="rgba(255,255,255,0.4)"/>
-
-          <ellipse id="upper-lid" cx="100" cy="30" rx="82" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
-          <ellipse id="lower-lid" cx="100" cy="170" rx="82" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          <g id="right-eye-group" transform="translate(0,0)">
+            <ellipse id="right-eye-panel" cx="340" cy="100" rx="88" ry="82" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
+            <ellipse id="right-sclera" cx="340" cy="100" rx="74" ry="70" fill="#f5f0ed"/>
+            <ellipse id="right-iris" cx="340" cy="100" rx="40" ry="40" fill="url(#right-iris-grad)"/>
+            <ellipse id="right-pupil" cx="340" cy="100" rx="22" ry="22" fill="url(#pupil-grad)"/>
+            <circle id="right-highlight-1" cx="324" cy="84" r="9" fill="rgba(255,255,255,0.7)" filter="url(#glow)"/>
+            <circle id="right-highlight-2" cx="328" cy="88" r="4" fill="rgba(255,255,255,0.5)"/>
+            <circle id="right-highlight-3" cx="354" cy="78" r="3" fill="rgba(255,255,255,0.3)"/>
+            <ellipse id="right-blush" cx="350" cy="132" rx="18" ry="8" fill="rgba(255,160,140,0.25)"/>
+            <ellipse id="right-upper-lid" cx="340" cy="30" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+            <ellipse id="right-lower-lid" cx="340" cy="170" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          </g>
         </svg>
       </div>
 
       <div id="conversation" class="conversation hidden">
-        <div class="msg robot">Hi! Tap the button or say "Hey Robot" to talk to me.</div>
+        <div class="msg robot">Hi! I'm Will. Tap the mic or say "Hey Robot" to talk!</div>
       </div>
 
       <div class="controls">
@@ -92,7 +101,7 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">Pro Mode</div>
-            <div class="setting-desc">Wake-word listening + 10-min active window</div>
+            <div class="setting-desc">Wake-word + 10-min active window</div>
           </div>
           <div class="toggle" id="pro-mode-toggle"></div>
         </div>
@@ -100,15 +109,31 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">Online Mode</div>
-            <div class="setting-desc">Use cloud LLM for harder questions (uses data)</div>
+            <div class="setting-desc">Use cloud LLM for harder questions</div>
           </div>
           <div class="toggle" id="online-mode-toggle"></div>
         </div>
 
+        <div class="setting-divider"></div>
+        <h3>Robot Chassis</h3>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Robot Connection</div>
+            <div class="setting-desc" id="ble-status-text">Not paired</div>
+          </div>
+          <button class="secondary-btn" id="ble-scan-btn">Scan</button>
+        </div>
+
+        <div id="ble-device-list" class="ble-device-list hidden"></div>
+
+        <div class="setting-divider"></div>
+        <h3>Face &amp; Camera</h3>
+
         <div class="setting-row">
           <div>
             <div class="setting-label">Face Recognition</div>
-            <div class="setting-desc">Owner recognition via camera (opt-in, Pro only)</div>
+            <div class="setting-desc">Owner recognition (opt-in, Pro only)</div>
           </div>
           <div class="toggle" id="face-toggle"></div>
         </div>
@@ -127,7 +152,6 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">Delete All Data</div>
-            <div class="setting-desc">Remove face data, history, and consent</div>
           </div>
           <button class="secondary-btn danger-btn" id="delete-data-btn">Delete</button>
         </div>
@@ -138,7 +162,7 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">Strict Filtering</div>
-            <div class="setting-desc">Block unsafe content (always on in Safety mode)</div>
+            <div class="setting-desc">Always on in Safety mode</div>
           </div>
           <div class="toggle active" id="strict-filter-toggle"></div>
         </div>

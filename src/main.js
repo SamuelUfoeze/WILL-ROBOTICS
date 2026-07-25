@@ -1,12 +1,14 @@
 import { RobotEye, EyeState } from './eye.js';
 
-const { invoke } = window.__TAURI__.core;
+const { invoke } = window.__TAURI__ ? window.__TAURI__.core : {};
 
-const eye = new RobotEye('eye-svg');
+const eye = new RobotEye('eye-svg', true);
 
 let listening = false;
 let onlineMode = false;
 let proMode = false;
+let bleConnected = false;
+let bleDevices = [];
 
 const talkBtn = document.getElementById('talk-btn');
 const conversation = document.getElementById('conversation');
@@ -25,6 +27,11 @@ const modeBadge = document.getElementById('mode-badge');
 const modeDot = document.getElementById('mode-dot');
 const onlineDot = document.getElementById('online-dot');
 const onlineLabel = document.getElementById('online-label');
+const bleDot = document.getElementById('ble-dot');
+const bleLabel = document.getElementById('ble-label');
+const bleScanBtn = document.getElementById('ble-scan-btn');
+const bleStatusText = document.getElementById('ble-status-text');
+const bleDeviceList = document.getElementById('ble-device-list');
 
 function addMessage(text, isUser = false) {
   conversation.classList.remove('hidden');
@@ -33,6 +40,13 @@ function addMessage(text, isUser = false) {
   msg.textContent = text;
   conversation.appendChild(msg);
   conversation.scrollTop = conversation.scrollHeight;
+}
+
+function setBleStatus(connected) {
+  bleConnected = connected;
+  bleDot.className = 'status-dot' + (connected ? ' connected' : '');
+  bleLabel.textContent = connected ? 'Robot Paired' : 'No Robot';
+  bleStatusText.textContent = connected ? 'Connected' : 'Not paired';
 }
 
 function setStatus(connected) {
@@ -73,6 +87,72 @@ function setListeningState(listeningState) {
   }
 }
 
+function addBleDeviceToList(device) {
+  const existing = bleDeviceList.querySelector(`[data-id="${device.id}"]`);
+  if (existing) return;
+
+  const row = document.createElement('div');
+  row.className = 'ble-device-row';
+  row.dataset.id = device.id;
+  row.innerHTML = `
+    <div>
+      <div class="ble-device-name">${device.name || 'Unknown Device'}</div>
+      <div class="ble-device-meta">${device.rssi !== null ? device.rssi + ' dBm' : ''}</div>
+    </div>
+    <button class="secondary-btn ble-pair-btn">Pair</button>
+  `;
+
+  row.querySelector('.ble-pair-btn').addEventListener('click', async () => {
+    bleStatusText.textContent = 'Connecting...';
+    if (!window.__SIMULATED__) {
+      try {
+        await invoke('connect_ble', { deviceId: device.id });
+        setBleStatus(true);
+        bleDeviceList.classList.add('hidden');
+      } catch (e) {
+        bleStatusText.textContent = 'Failed: ' + e;
+      }
+    } else {
+      setBleStatus(true);
+      bleDeviceList.classList.add('hidden');
+    }
+  });
+
+  bleDeviceList.appendChild(row);
+}
+
+document.getElementById('ble-scan-btn').addEventListener('click', async () => {
+  bleDeviceList.innerHTML = '';
+  bleDeviceList.classList.remove('hidden');
+  bleStatusText.textContent = 'Scanning...';
+  bleScanBtn.disabled = true;
+  bleScanBtn.textContent = 'Scanning...';
+
+  if (!window.__SIMULATED__) {
+    try {
+      const devices = await invoke('scan_ble_devices');
+      bleDevices = devices;
+      for (const d of devices) addBleDeviceToList(d);
+      bleStatusText.textContent = devices.length + ' devices found';
+    } catch (e) {
+      bleStatusText.textContent = 'Scan failed';
+      console.error(e);
+    }
+  } else {
+    await new Promise(r => setTimeout(r, 1500));
+    const fakeDevices = [
+      { id: 'ble:1', name: 'WILL Robot Chassis', rssi: -65 },
+      { id: 'ble:2', name: 'BLE Test Device', rssi: -78 },
+    ];
+    bleDevices = fakeDevices;
+    for (const d of fakeDevices) addBleDeviceToList(d);
+    bleStatusText.textContent = '2 devices found (simulated)';
+  }
+
+  bleScanBtn.disabled = false;
+  bleScanBtn.textContent = 'Scan';
+});
+
 async function refreshState() {
   try {
     const state = await invoke('get_state');
@@ -97,7 +177,10 @@ talkBtn.addEventListener('click', async () => {
   if (listening) {
     talkBtn.classList.remove('listening');
     listening = false;
-    await invoke('stop_listening');
+    eye.setState(EyeState.IDLE);
+    if (!window.__SIMULATED__) {
+      await invoke('stop_listening');
+    }
     return;
   }
 
@@ -122,7 +205,7 @@ talkBtn.addEventListener('click', async () => {
       response = await invoke('send_message', { text: userText });
     } else {
       await new Promise(r => setTimeout(r, 1000));
-      response = 'Hi there! I\'m your robot companion. How can I help you today?';
+      response = 'Hey there! I\'m Will, your robot buddy! What should we do today?';
     }
 
     addMessage(response);
@@ -179,7 +262,6 @@ faceToggle.addEventListener('click', async () => {
         faceToggle.classList.add('active');
       } catch (e) {
         console.error('Face enrollment failed:', e);
-        alert(e);
       }
     } else {
       faceToggle.classList.add('active');
@@ -231,6 +313,7 @@ if (window.__TAURI__) {
   setStatus(false);
   setMode('safety');
   setOnline(false);
+  setBleStatus(false);
   strictFilterToggle.classList.add('active');
-  addMessage('Hi! Tap the button to talk to me.');
+  addMessage('Hi! I\'m Will. Tap the mic or say "Hey Robot" to talk!');
 }
