@@ -36,6 +36,9 @@ src-tauri/gen/android/local.properties
 # Keystore files
 *.keystore
 
+# APK signing artifacts
+*.idsig
+
 # OS files
 *.swp
 *.swo
