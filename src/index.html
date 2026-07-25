@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Robot Companion</title>
+    <script type="module" src="/main.js" defer></script>
+    <script type="module" src="/eye.js" defer></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="status-bar">
+        <span class="status-indicator">
+          <span class="status-dot" id="connection-dot"></span>
+          <span id="connection-label">Disconnected</span>
+        </span>
+        <span class="status-indicator">
+          <span class="status-dot" id="mode-dot"></span>
+          <span class="mode-badge safety" id="mode-badge">Safety</span>
+        </span>
+        <span class="status-indicator">
+          <span class="status-dot" id="online-dot"></span>
+          <span id="online-label">Offline</span>
+        </span>
+      </div>
+
+      <div class="eye-container">
+        <svg id="eye-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bg-grad" cx="50%" cy="40%" r="50%">
+              <stop offset="0%" stop-color="#2a2a4a"/>
+              <stop offset="100%" stop-color="#1a1a2e"/>
+            </radialGradient>
+            <radialGradient id="iris-grad" cx="40%" cy="35%" r="50%">
+              <stop offset="0%" stop-color="#64c8ff"/>
+              <stop offset="60%" stop-color="#3a8fd4"/>
+              <stop offset="100%" stop-color="#1a5276"/>
+            </radialGradient>
+            <radialGradient id="pupil-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1a1a2e"/>
+              <stop offset="100%" stop-color="#000000"/>
+            </radialGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <ellipse id="eye-bg" cx="100" cy="100" rx="85" ry="80" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
+
+          <ellipse id="sclera" cx="100" cy="100" rx="72" ry="68" fill="#f0f0f5"/>
+
+          <ellipse id="iris" cx="100" cy="100" rx="36" ry="36" fill="url(#iris-grad)"/>
+
+          <ellipse id="pupil" cx="100" cy="100" rx="16" ry="16" fill="url(#pupil-grad)"/>
+
+          <circle id="highlight-1" cx="86" cy="86" r="10" fill="rgba(255,255,255,0.6)" filter="url(#glow)"/>
+          <circle id="highlight-2" cx="90" cy="90" r="4" fill="rgba(255,255,255,0.4)"/>
+
+          <ellipse id="upper-lid" cx="100" cy="30" rx="82" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          <ellipse id="lower-lid" cx="100" cy="170" rx="82" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <div id="conversation" class="conversation hidden">
+        <div class="msg robot">Hi! Tap the button or say "Hey Robot" to talk to me.</div>
+      </div>
+
+      <div class="controls">
+        <div class="btn-row">
+          <button class="secondary-btn" id="settings-btn">Settings</button>
+          <button class="primary-btn" id="talk-btn">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-panel" class="settings-panel hidden">
+      <div class="settings-content">
+        <h2>Settings</h2>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Pro Mode</div>
+            <div class="setting-desc">Wake-word listening + 10-min active window</div>
+          </div>
+          <div class="toggle" id="pro-mode-toggle"></div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Online Mode</div>
+            <div class="setting-desc">Use cloud LLM for harder questions (uses data)</div>
+          </div>
+          <div class="toggle" id="online-mode-toggle"></div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Face Recognition</div>
+            <div class="setting-desc">Owner recognition via camera (opt-in, Pro only)</div>
+          </div>
+          <div class="toggle" id="face-toggle"></div>
+        </div>
+
+        <div class="setting-divider"></div>
+        <h3>Privacy</h3>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Conversation Log</div>
+            <div class="setting-desc">Remember conversation history</div>
+          </div>
+          <div class="toggle" id="conversation-log-toggle"></div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Delete All Data</div>
+            <div class="setting-desc">Remove face data, history, and consent</div>
+          </div>
+          <button class="secondary-btn danger-btn" id="delete-data-btn">Delete</button>
+        </div>
+
+        <div class="setting-divider"></div>
+        <h3>Safety Filters</h3>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Strict Filtering</div>
+            <div class="setting-desc">Block unsafe content (always on in Safety mode)</div>
+          </div>
+          <div class="toggle active" id="strict-filter-toggle"></div>
+        </div>
+
+        <button class="close-btn" id="settings-close">Close</button>
+      </div>
+    </div>
+  </body>
+</html>
