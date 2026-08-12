@@ -26,52 +26,84 @@
       </div>
 
       <div class="eye-container">
-        <svg id="eye-svg" viewBox="0 0 440 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Playful, highly expressive neon screen SVG -->
+        <svg id="eye-svg" viewBox="0 0 440 240" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <radialGradient id="left-iris-grad" cx="40%" cy="35%" r="50%"/>
-            <radialGradient id="right-iris-grad" cx="40%" cy="35%" r="50%"/>
-            <radialGradient id="pupil-grad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#2a1a0a"/>
-              <stop offset="100%" stop-color="#0a0500"/>
+            <!-- Scanline CRT Pattern -->
+            <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="4" y2="0" stroke="rgba(0, 0, 0, 0.4)" stroke-width="1.5" />
+            </pattern>
+
+            <!-- Screen Gloss / Vignette -->
+            <radialGradient id="screen-vignette" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stop-color="rgba(0, 240, 255, 0.05)" />
+              <stop offset="60%" stop-color="rgba(0, 10, 20, 0)" />
+              <stop offset="100%" stop-color="rgba(0, 0, 0, 0.85)" />
             </radialGradient>
-            <radialGradient id="bg-grad" cx="50%" cy="40%" r="50%">
-              <stop offset="0%" stop-color="#2a2a4a"/>
-              <stop offset="100%" stop-color="#1a1a2e"/>
-            </radialGradient>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="3" result="blur"/>
+
+            <!-- Cyber Glow Filter -->
+            <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="5" result="blur1" />
+              <feGaussianBlur stdDeviation="12" result="blur2" />
               <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
+                <feMergeNode in="blur2" />
+                <feMergeNode in="blur1" />
+                <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
           </defs>
 
-          <g id="left-eye-group" transform="translate(0,0)">
-            <ellipse id="left-eye-panel" cx="100" cy="100" rx="88" ry="82" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
-            <ellipse id="left-sclera" cx="100" cy="100" rx="74" ry="70" fill="#f5f0ed"/>
-            <ellipse id="left-iris" cx="100" cy="100" rx="40" ry="40" fill="url(#left-iris-grad)"/>
-            <ellipse id="left-pupil" cx="100" cy="100" rx="22" ry="22" fill="url(#pupil-grad)"/>
-            <circle id="left-highlight-1" cx="84" cy="84" r="9" fill="rgba(255,255,255,0.7)" filter="url(#glow)"/>
-            <circle id="left-highlight-2" cx="88" cy="88" r="4" fill="rgba(255,255,255,0.5)"/>
-            <circle id="left-highlight-3" cx="114" cy="78" r="3" fill="rgba(255,255,255,0.3)"/>
-            <ellipse id="left-blush" cx="110" cy="132" rx="18" ry="8" fill="rgba(255,160,140,0.25)"/>
-            <ellipse id="left-upper-lid" cx="100" cy="30" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
-            <ellipse id="left-lower-lid" cx="100" cy="170" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          <!-- Glass Screen Base -->
+          <rect width="100%" height="100%" fill="#0a0b10" rx="16" />
+
+          <!-- Left Eye Group (Supports looking around & independent transforms) -->
+          <g id="left-eye-group" transform="translate(110, 100)">
+            <!-- NEUTRAL (Capsule) -->
+            <rect id="left-eye-neutral" class="eye-layer" x="-25" y="-50" width="50" height="100" rx="25" fill="#00f0ff" filter="url(#neon-glow)" />
+            
+            <!-- HAPPY (Curved Arch) -->
+            <path id="left-eye-happy" class="eye-layer hidden" d="M -30,20 Q 0,-30 30,20" fill="none" stroke="#00f0ff" stroke-width="20" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- WINK (Slight Curve / Playful slant) -->
+            <path id="left-eye-wink" class="eye-layer hidden" d="M -30,5 Q 0,35 30,5" fill="none" stroke="#00f0ff" stroke-width="18" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- SLEEP (Flat line) -->
+            <line id="left-eye-sleep" class="eye-layer hidden" x1="-30" y1="0" x2="30" y2="0" stroke="#00f0ff" stroke-width="18" stroke-linecap="round" filter="url(#neon-glow)" />
           </g>
 
-          <g id="right-eye-group" transform="translate(0,0)">
-            <ellipse id="right-eye-panel" cx="340" cy="100" rx="88" ry="82" fill="url(#bg-grad)" stroke="#3a3a5a" stroke-width="2"/>
-            <ellipse id="right-sclera" cx="340" cy="100" rx="74" ry="70" fill="#f5f0ed"/>
-            <ellipse id="right-iris" cx="340" cy="100" rx="40" ry="40" fill="url(#right-iris-grad)"/>
-            <ellipse id="right-pupil" cx="340" cy="100" rx="22" ry="22" fill="url(#pupil-grad)"/>
-            <circle id="right-highlight-1" cx="324" cy="84" r="9" fill="rgba(255,255,255,0.7)" filter="url(#glow)"/>
-            <circle id="right-highlight-2" cx="328" cy="88" r="4" fill="rgba(255,255,255,0.5)"/>
-            <circle id="right-highlight-3" cx="354" cy="78" r="3" fill="rgba(255,255,255,0.3)"/>
-            <ellipse id="right-blush" cx="350" cy="132" rx="18" ry="8" fill="rgba(255,160,140,0.25)"/>
-            <ellipse id="right-upper-lid" cx="340" cy="30" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
-            <ellipse id="right-lower-lid" cx="340" cy="170" rx="84" ry="0" fill="#1a1a2e" stroke="#2a2a4a" stroke-width="1"/>
+          <!-- Right Eye Group -->
+          <g id="right-eye-group" transform="translate(330, 100)">
+            <!-- NEUTRAL (Capsule) -->
+            <rect id="right-eye-neutral" class="eye-layer" x="-25" y="-50" width="50" height="100" rx="25" fill="#00f0ff" filter="url(#neon-glow)" />
+            
+            <!-- HAPPY -->
+            <path id="right-eye-happy" class="eye-layer hidden" d="M -30,20 Q 0,-30 30,20" fill="none" stroke="#00f0ff" stroke-width="20" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- WINK -->
+            <path id="right-eye-wink" class="eye-layer hidden" d="M -30,5 Q 0,35 30,5" fill="none" stroke="#00f0ff" stroke-width="18" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- SLEEP -->
+            <line id="right-eye-sleep" class="eye-layer hidden" x1="-30" y1="0" x2="30" y2="0" stroke="#00f0ff" stroke-width="18" stroke-linecap="round" filter="url(#neon-glow)" />
           </g>
+
+          <!-- Animated Mouth Group -->
+          <g id="mouth-group" transform="translate(220, 185)">
+            <!-- SMILE -->
+            <path id="mouth-smile" class="mouth-layer" d="M -35,-10 Q 0,25 35,-10" fill="none" stroke="#00f0ff" stroke-width="14" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- FLAT -->
+            <line id="mouth-flat" class="mouth-layer hidden" x1="-25" y1="0" x2="25" y2="0" stroke="#00f0ff" stroke-width="12" stroke-linecap="round" filter="url(#neon-glow)" />
+            
+            <!-- OPEN (O-shape) -->
+            <ellipse id="mouth-open" class="mouth-layer hidden" cx="0" cy="0" rx="18" ry="14" fill="none" stroke="#00f0ff" stroke-width="12" filter="url(#neon-glow)" />
+            
+            <!-- SAD -->
+            <path id="mouth-sad" class="mouth-layer hidden" d="M -30,15 Q 0,-15 30,15" fill="none" stroke="#00f0ff" stroke-width="12" stroke-linecap="round" filter="url(#neon-glow)" />
+          </g>
+
+          <!-- Digital Overlay Filter Structure -->
+          <rect width="100%" height="100%" fill="url(#screen-vignette)" pointer-events="none" />
+          <rect width="100%" height="100%" fill="url(#scanlines)" pointer-events="none" />
         </svg>
       </div>
 

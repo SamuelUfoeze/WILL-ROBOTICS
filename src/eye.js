@@ -8,224 +8,224 @@ export const EyeState = {
   DISCONNECTED: 'disconnected',
 };
 
-const WARM_IRIS = [
-  { offset: '0%', color: '#ffb347' },
-  { offset: '40%', color: '#e8923a' },
-  { offset: '100%', color: '#c06e2a' },
-];
-
-const COOL_IRIS = [
-  { offset: '0%', color: '#64c8ff' },
-  { offset: '60%', color: '#3a8fd4' },
-  { offset: '100%', color: '#1a5276' },
-];
-
-class SingleEye {
-  constructor(svg, prefix, irisColors) {
-    this.svg = svg;
-    this.prefix = prefix;
-    this.irisColors = irisColors;
+export class RobotEye {
+  constructor(svgId) {
+    this.svg = document.getElementById(svgId);
     this.state = EyeState.IDLE;
 
-    this.pupilTarget = { x: 100, y: 100 };
-    this.pupilCurrent = { x: 100, y: 100 };
-    this.blinkProgress = 0;
+    // Element references
+    this.leftGroup = document.getElementById('left-eye-group');
+    this.rightGroup = document.getElementById('right-eye-group');
+    this.mouthGroup = document.getElementById('mouth-group');
+
+    // Expression lists for toggling visibility
+    this.leftLayers = {
+      neutral: document.getElementById('left-eye-neutral'),
+      happy: document.getElementById('left-eye-happy'),
+      wink: document.getElementById('left-eye-wink'),
+      sleep: document.getElementById('left-eye-sleep'),
+    };
+
+    this.rightLayers = {
+      neutral: document.getElementById('right-eye-neutral'),
+      happy: document.getElementById('right-eye-happy'),
+      wink: document.getElementById('right-eye-wink'),
+      sleep: document.getElementById('right-eye-sleep'),
+    };
+
+    this.mouthLayers = {
+      smile: document.getElementById('mouth-smile'),
+      flat: document.getElementById('mouth-flat'),
+      open: document.getElementById('mouth-open'),
+      sad: document.getElementById('mouth-sad'),
+    };
+
+    // Animation variables driven smoothly by LERP
+    this.pupilTarget = { x: 0, y: 0 };
+    this.pupilCurrent = { x: 0, y: 0 };
+
+    this.leftScaleY = 1.0;
+    this.rightScaleY = 1.0;
+
+    this.mouthScaleY = 1.0;
+    this.mouthOscillate = 0; // Driven for talking sync
+
+    // Timers
+    this.lastBlinkTime = Date.now();
+    this.blinkDuration = 110; // Complete blink cycle in ms
+    this.blinkInterval = 3000;
     this.isBlinking = false;
-    this.squintAmount = 0;
-    this.glowIntensity = 0.2;
+    this.blinkStartTime = 0;
 
-    this.bg = this.el('eye-bg');
-    this.sclera = this.el('sclera');
-    this.iris = this.el('iris');
-    this.pupil = this.el('pupil');
-    this.upperLid = this.el('upper-lid');
-    this.lowerLid = this.el('lower-lid');
-    this.highlight1 = this.el('highlight-1');
-    this.highlight2 = this.el('highlight-2');
-    this.highlight3 = this.el('highlight-3');
-    this.blush = this.el('blush');
-
-    this.applyIrisGradient();
-    this.initAnimations();
+    this.init();
   }
 
-  el(name) {
-    return this.svg.querySelector(`#${this.prefix}-${name}`);
+  init() {
+    this.setExpression('neutral', 'neutral', 'smile');
+    this.startIdleBehavior();
+    this.renderLoop();
   }
 
-  applyIrisGradient() {
-    const grad = this.svg.querySelector(`#${this.prefix}-iris-grad`);
-    if (grad) {
-      while (grad.firstChild) grad.removeChild(grad.firstChild);
-      for (const stop of this.irisColors) {
-        const el = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-        el.setAttribute('offset', stop.offset);
-        el.setAttribute('stop-color', stop.color);
-        grad.appendChild(el);
-      }
-    }
-  }
+  setExpression(leftExp, rightExp, mouthExp) {
+    // Left eye layer toggle
+    Object.keys(this.leftLayers).forEach((key) => {
+      const el = this.leftLayers[key];
+      if (el) el.classList.toggle('hidden', key !== leftExp);
+    });
 
-  initAnimations() {
-    this.startBlinkCycle();
-    this.startIdleAnimation();
+    // Right eye layer toggle
+    Object.keys(this.rightLayers).forEach((key) => {
+      const el = this.rightLayers[key];
+      if (el) el.classList.toggle('hidden', key !== rightExp);
+    });
+
+    // Mouth layer toggle
+    Object.keys(this.mouthLayers).forEach((key) => {
+      const el = this.mouthLayers[key];
+      if (el) el.classList.toggle('hidden', key !== mouthExp);
+    });
   }
 
   setState(newState) {
     if (this.state === newState) return;
     this.state = newState;
 
-    if (newState === EyeState.DISCONNECTED) {
-      this.closeEye();
-    } else {
-      this.openEye();
+    switch (newState) {
+      case EyeState.IDLE:
+        this.setExpression('neutral', 'neutral', 'smile');
+        break;
+
+      case EyeState.LISTENING:
+        this.setExpression('neutral', 'neutral', 'open');
+        break;
+
+      case EyeState.THINKING:
+        // Playful thinking/slant (Image 1 style)
+        this.setExpression('wink', 'neutral', 'flat');
+        break;
+
+      case EyeState.SPEAKING:
+        this.setExpression('neutral', 'neutral', 'open');
+        break;
+
+      case EyeState.HAPPY:
+        // Happy screen style (Image 2 style)
+        this.setExpression('happy', 'happy', 'smile');
+        break;
+
+      case EyeState.CONFUSED:
+        this.setExpression('wink', 'happy', 'sad');
+        break;
+
+      case EyeState.DISCONNECTED:
+        this.setExpression('sleep', 'sleep', 'flat');
+        break;
     }
-
-    if (newState === EyeState.HAPPY) {
-      this.squintEye();
-      setTimeout(() => this.setState(EyeState.IDLE), 1800);
-    }
   }
 
-  closeEye() {
-    this.isBlinking = true;
-    this.blinkProgress = 1;
-  }
-
-  openEye() {
-    this.blinkProgress = 0;
-    this.isBlinking = false;
-  }
-
-  squintEye() {
-    this.squintAmount = 1;
-    setTimeout(() => { this.squintAmount = 0; }, 1400);
-  }
-
-  blink() {
-    if (this.isBlinking || this.squintAmount > 0) return;
-    this.isBlinking = true;
-    this.blinkProgress = 0;
-
-    setTimeout(() => {
-      this.isBlinking = false;
-      this.blinkProgress = 0;
-    }, 120);
-  }
-
-  startBlinkCycle() {
-    setInterval(() => {
-      if (this.state === EyeState.IDLE || this.state === EyeState.LISTENING) {
-        this.blink();
-      }
-    }, 2500 + Math.random() * 2500);
-  }
-
-  startIdleAnimation() {
+  startIdleBehavior() {
+    // Random eye movements
     setInterval(() => {
       if (this.state === EyeState.IDLE) {
         this.pupilTarget = {
-          x: 100 + (Math.random() - 0.5) * 12,
-          y: 100 + (Math.random() - 0.5) * 8,
+          x: (Math.random() - 0.5) * 16,
+          y: (Math.random() - 0.5) * 10,
+        };
+      } else if (this.state === EyeState.LISTENING) {
+        // More active/curious movements
+        this.pupilTarget = {
+          x: (Math.random() - 0.5) * 24,
+          y: (Math.random() - 0.5) * 14,
         };
       }
     }, 1800);
+
+    // Randomize blink intervals
+    setInterval(() => {
+      if (!this.isBlinking && this.state !== EyeState.DISCONNECTED) {
+        this.isBlinking = true;
+        this.blinkStartTime = Date.now();
+      }
+    }, 2800 + Math.random() * 2000);
   }
 
-  setPupilTarget(x, y) {
-    this.pupilTarget = { x, y };
-  }
+  renderLoop() {
+    const now = Date.now();
 
-  update() {
-    this.pupilCurrent.x += (this.pupilTarget.x - this.pupilCurrent.x) * 0.1;
-    this.pupilCurrent.y += (this.pupilTarget.y - this.pupilCurrent.y) * 0.1;
+    // 1. Handle Smooth Blinking without setTimeouts (pure math-driven)
+    if (this.isBlinking) {
+      const elapsed = now - this.blinkStartTime;
+      const progress = elapsed / this.blinkDuration;
+
+      if (progress >= 1.0) {
+        this.isBlinking = false;
+        this.leftScaleY = 1.0;
+        this.rightScaleY = 1.0;
+      } else {
+        // Curve to represent quick shut, slightly slower open
+        const scale = progress < 0.4 
+          ? 1.0 - (progress / 0.4) 
+          : (progress - 0.4) / 0.6;
+        
+        // Clamp between 0.05 (almost closed) and 1.0
+        const clampedScale = Math.max(0.05, Math.min(1.0, scale));
+
+        this.leftScaleY = clampedScale;
+        this.rightScaleY = clampedScale;
+      }
+    } else {
+      this.leftScaleY = 1.0;
+      this.rightScaleY = 1.0;
+    }
+
+    // 2. Handle Speak Oscillation (Lipsync)
+    if (this.state === EyeState.SPEAKING) {
+      this.mouthOscillate += 0.25;
+      const activeMouthScale = 0.5 + Math.abs(Math.sin(this.mouthOscillate)) * 0.8;
+      
+      // Toggle between open and smile/flat layers for animated speaking look
+      const frame = Math.floor(now / 150) % 3;
+      if (frame === 0) {
+        this.setExpression('neutral', 'neutral', 'open');
+      } else if (frame === 1) {
+        this.setExpression('neutral', 'neutral', 'smile');
+      } else {
+        this.setExpression('neutral', 'neutral', 'flat');
+      }
+      this.mouthScaleY = activeMouthScale;
+    } else {
+      this.mouthScaleY = 1.0;
+    }
+
+    // 3. Smooth Eye Looks via LERP
+    this.pupilCurrent.x += (this.pupilTarget.x - this.pupilCurrent.x) * 0.12;
+    this.pupilCurrent.y += (this.pupilTarget.y - this.pupilCurrent.y) * 0.12;
 
     const px = this.pupilCurrent.x;
     const py = this.pupilCurrent.y;
 
-    const blinkY = this.isBlinking ? (() => {
-      this.blinkProgress += 0.2;
-      if (this.blinkProgress >= 1) {
-        this.blinkProgress = 1;
-        setTimeout(() => { this.isBlinking = false; this.blinkProgress = 0; }, 50);
-      }
-      const t = this.blinkProgress;
-      return t < 0.5 ? t * 2 : 2 - t * 2;
-    })() : 0;
+    // Apply smooth transformations to groups
+    if (this.leftGroup) {
+      this.leftGroup.setAttribute(
+        'transform',
+        `translate(${110 + px}, ${100 + py}) scale(1, ${this.leftScaleY})`
+      );
+    }
 
-    const squish = blinkY * 35 + this.squintAmount * 18;
+    if (this.rightGroup) {
+      this.rightGroup.setAttribute(
+        'transform',
+        `translate(${330 + px}, ${100 + py}) scale(1, ${this.rightScaleY})`
+      );
+    }
 
-    const upperRy = Math.max(0, squish);
-    const upperCy = 100 - (65 - squish);
-    const lowerRy = Math.max(0, squish * 0.4);
-    const lowerCy = 100 + (65 - squish * 0.4);
+    if (this.mouthGroup) {
+      this.mouthGroup.setAttribute(
+        'transform',
+        `translate(220, 185) scale(1, ${this.mouthScaleY})`
+      );
+    }
 
-    this.upperLid.setAttribute('ry', String(upperRy));
-    this.upperLid.setAttribute('cy', String(upperCy));
-    this.lowerLid.setAttribute('ry', String(lowerRy));
-    this.lowerLid.setAttribute('cy', String(lowerCy));
-
-    this.iris.setAttribute('cx', String(px));
-    this.iris.setAttribute('cy', String(py));
-    this.pupil.setAttribute('cx', String(px));
-    this.pupil.setAttribute('cy', String(py));
-    this.highlight1.setAttribute('cx', String(px - 12));
-    this.highlight1.setAttribute('cy', String(py - 14));
-    this.highlight2.setAttribute('cx', String(px - 8));
-    this.highlight2.setAttribute('cy', String(py - 10));
-    this.highlight3.setAttribute('cx', String(px + 10));
-    this.highlight3.setAttribute('cy', String(py - 18));
-
-    this.blush.setAttribute('cx', String(px + 10));
-    this.blush.setAttribute('cy', String(py + 32));
-
-    const targetGlow = this.state === EyeState.LISTENING ? 0.5
-      : this.state === EyeState.THINKING ? 0.35
-      : this.state === EyeState.SPEAKING ? 0.4
-      : this.state === EyeState.HAPPY ? 0.45
-      : this.state === EyeState.CONFUSED ? 0.3
-      : 0.15;
-
-    this.glowIntensity += (targetGlow - this.glowIntensity) * 0.08;
-
-    const color = this.state === EyeState.LISTENING ? '255, 200, 100'
-      : this.state === EyeState.SPEAKING ? '100, 220, 255'
-      : '255, 200, 100';
-
-    this.svg.style.filter = `drop-shadow(0 0 ${25 * this.glowIntensity}px rgba(${color}, ${this.glowIntensity}))`;
-  }
-}
-
-export class RobotEye {
-  constructor(svgId, warm = true) {
-    this.svg = document.getElementById(svgId);
-    this.warm = warm;
-    const irisColors = warm ? WARM_IRIS : COOL_IRIS;
-
-    this.left = new SingleEye(this.svg, 'left', irisColors);
-    this.right = new SingleEye(this.svg, 'right', irisColors);
-
-    this.state = EyeState.IDLE;
-    this.renderLoop();
-  }
-
-  setState(newState) {
-    this.state = newState;
-    this.left.setState(newState);
-    this.right.setState(newState);
-  }
-
-  setPupilTarget(x, y) {
-    this.left.setPupilTarget(x, y);
-    this.right.setPupilTarget(x, y);
-  }
-
-  setListeningSide(side) {
-  }
-
-  renderLoop() {
-    this.left.update();
-    this.right.update();
     requestAnimationFrame(() => this.renderLoop());
   }
 }
